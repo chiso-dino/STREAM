@@ -3,20 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shaka Cinema Player</title>
+  <title>Shaka Player</title>
 
-  <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Shaka Player (Compiled Build) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.compiled.min.js" crossorigin="anonymous"></script>
 
   <style>
-    /* =====================================================================
-       DESIGN TOKENS — Minimal Dark Cinema + Subtle Deep-Blue Accent
-    ===================================================================== */
+    /* Design tokens */
     :root {
       --bg-black: #000000;
       --surface-panel: rgba(20, 22, 26, 0.94);
@@ -64,9 +60,7 @@
       user-select: none;
     }
 
-    /* =====================================================================
-       FULL-VIEWPORT CONTAINER
-    ===================================================================== */
+    /* Player container */
     .player-container {
       position: relative;
       width: 100vw;
@@ -86,7 +80,6 @@
       outline: none;
     }
 
-    /* Custom WebVTT Subtitle Styling */
     video#videoPlayer::cue {
       font-family: 'Inter', sans-serif;
       font-size: var(--sub-font-size);
@@ -97,14 +90,11 @@
       border-radius: 4px;
     }
 
-    /* Hide cursor when controls are auto-hidden during playback */
     .player-container:not(.show-controls):not(.paused):not(.menu-open) {
       cursor: none;
     }
 
-    /* =====================================================================
-       TAP LAYER (click / double-tap detection over the video)
-    ===================================================================== */
+    /* Tap layer and seek flash */
     .tap-layer {
       position: absolute;
       inset: 0;
@@ -112,7 +102,6 @@
       cursor: pointer;
     }
 
-    /* Brief "+10s" / "−10s" flash after a side double-tap */
     .seek-flash {
       position: absolute;
       top: 50%;
@@ -134,9 +123,7 @@
     .seek-flash.right { right: 12%; }
     .seek-flash.show { opacity: 1; }
 
-    /* =====================================================================
-       OVERLAY & GRADIENTS
-    ===================================================================== */
+    /* Overlay */
     .controls-overlay {
       position: absolute;
       inset: 0;
@@ -155,9 +142,7 @@
       opacity: 1;
     }
 
-    /* =====================================================================
-       CENTER PLAY / PAUSE BUTTON (medium, appears on first tap)
-    ===================================================================== */
+    /* Center play/pause button */
     .center-play {
       position: absolute;
       top: 50%;
@@ -205,9 +190,7 @@
       pointer-events: none;
     }
 
-    /* =====================================================================
-       LOADING SPINNER
-    ===================================================================== */
+    /* Loading spinner */
     .center-layer {
       position: absolute;
       inset: 0;
@@ -236,9 +219,7 @@
       to { transform: rotate(360deg); }
     }
 
-    /* =====================================================================
-       BOTTOM CONTROL BAR
-    ===================================================================== */
+    /* Bottom bar */
     .bottom-bar {
       padding: 36px 24px 16px;
       background: linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
@@ -248,7 +229,7 @@
       gap: 10px;
     }
 
-    /* Full-width Thin Scrub Bar */
+    /* Scrub bar */
     .progress-wrapper {
       position: relative;
       width: 100%;
@@ -338,7 +319,7 @@
       opacity: 1;
     }
 
-    /* Controls Row */
+    /* Controls row */
     .controls-row {
       display: flex;
       align-items: center;
@@ -353,7 +334,6 @@
       gap: 6px;
     }
 
-    /* Minimal Icon Buttons */
     .ctrl-btn {
       position: relative;
       height: 36px;
@@ -396,7 +376,7 @@
       transform: none;
     }
 
-    /* Volume Group with Hover Slider */
+    /* Volume */
     .volume-group {
       display: flex;
       align-items: center;
@@ -413,46 +393,44 @@
 
     .volume-group:hover .volume-slider-wrap,
     .volume-group:focus-within .volume-slider-wrap {
-      width: 84px;
+      width: 92px;
       opacity: 1;
       margin-right: 6px;
     }
 
-    /* Volume slider: blue filled track up to the current level,
-       circular blue thumb. --vol-pct is set from JavaScript. */
     input[type="range"].volume-slider {
       -webkit-appearance: none;
       appearance: none;
-      width: 78px;
-      height: 4px;
-      border-radius: 999px;
+      width: 84px;
+      height: 16px;
+      margin: 0;
+      background: transparent;
       outline: none;
       cursor: pointer;
-      margin: 0;
-      background: linear-gradient(
-        to right,
-        var(--accent-blue) 0%,
-        var(--accent-blue) var(--vol-pct, 100%),
-        rgba(255, 255, 255, 0.25) var(--vol-pct, 100%),
-        rgba(255, 255, 255, 0.25) 100%
-      );
+      --vol-pct: 100%;
     }
 
     input[type="range"].volume-slider::-webkit-slider-runnable-track {
       height: 4px;
       border-radius: 999px;
-      background: transparent;
+      background: linear-gradient(
+        to right,
+        var(--accent-blue) 0%,
+        var(--accent-blue) var(--vol-pct),
+        rgba(255, 255, 255, 0.25) var(--vol-pct),
+        rgba(255, 255, 255, 0.25) 100%
+      );
     }
 
     input[type="range"].volume-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 13px;
-      height: 13px;
-      margin-top: -4.5px;
+      width: 12px;
+      height: 12px;
+      margin-top: -4px;
+      border: none;
       border-radius: 50%;
       background: var(--accent-blue-light);
-      border: 2px solid #ffffff;
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
       cursor: pointer;
       transition: transform 120ms var(--ease-out);
@@ -465,7 +443,7 @@
     input[type="range"].volume-slider::-moz-range-track {
       height: 4px;
       border-radius: 999px;
-      background: transparent;
+      background: rgba(255, 255, 255, 0.25);
     }
 
     input[type="range"].volume-slider::-moz-range-progress {
@@ -475,16 +453,16 @@
     }
 
     input[type="range"].volume-slider::-moz-range-thumb {
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
+      border: none;
       border-radius: 50%;
       background: var(--accent-blue-light);
-      border: 2px solid #ffffff;
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
       cursor: pointer;
     }
 
-    /* Time Display & LIVE Tag */
+    /* Time and LIVE tag */
     .time-display {
       font-size: 13px;
       font-weight: 500;
@@ -567,9 +545,7 @@
       display: none;
     }
 
-    /* =====================================================================
-       SETTINGS POPOVER PANEL
-    ===================================================================== */
+    /* Settings panel */
     .menu-anchor {
       position: relative;
     }
@@ -607,7 +583,6 @@
       display: block;
     }
 
-    /* 2x2 Grid of Dark Rounded Cards */
     .settings-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -691,7 +666,6 @@
       margin: 4px 0 8px;
     }
 
-    /* Main Panel Rows */
     .panel-row {
       width: 100%;
       display: flex;
@@ -738,7 +712,6 @@
       color: var(--text-dim);
     }
 
-    /* iOS-Style Pill Toggle Switch */
     .toggle-switch {
       position: relative;
       width: 38px;
@@ -769,7 +742,6 @@
       transform: translateX(16px);
     }
 
-    /* Submenu Header & List Items */
     .submenu-header {
       display: flex;
       align-items: center;
@@ -805,6 +777,7 @@
     .shortcut-list::-webkit-scrollbar {
       width: 4px;
     }
+
     .submenu-list::-webkit-scrollbar-thumb,
     .shortcut-list::-webkit-scrollbar-thumb {
       background: rgba(255, 255, 255, 0.18);
@@ -860,7 +833,6 @@
       padding: 8px 10px 4px;
     }
 
-    /* Keyboard Shortcut List */
     .shortcut-list {
       max-height: 240px;
       overflow-y: auto;
@@ -909,9 +881,7 @@
       white-space: nowrap;
     }
 
-    /* =====================================================================
-       SUBTLE ERROR OVERLAY
-    ===================================================================== */
+    /* Error overlay */
     .error-overlay {
       position: absolute;
       inset: 0;
@@ -969,9 +939,7 @@
       background: var(--accent-blue-light);
     }
 
-    /* =====================================================================
-       RESPONSIVE ADJUSTMENTS
-    ===================================================================== */
+    /* Mobile */
     @media (max-width: 560px) {
       .bottom-bar {
         padding: 28px 12px 12px;
@@ -1003,33 +971,25 @@
 </head>
 <body>
   <div class="player-container paused loading show-controls" id="playerContainer">
-    <!-- Full-viewport video -->
     <video id="videoPlayer" playsinline preload="metadata" crossorigin="anonymous"></video>
 
-    <!-- Tap layer: single tap shows controls, double-tap sides seeks -->
     <div class="tap-layer" id="tapLayer"></div>
 
-    <!-- Seek flash indicators -->
     <div class="seek-flash left" id="seekFlashLeft">−10s</div>
     <div class="seek-flash right" id="seekFlashRight">+10s</div>
 
-    <!-- Minimal Loading Ring -->
     <div class="center-layer">
       <div class="loading-spinner" id="loadingSpinner"></div>
     </div>
 
-    <!-- Overlay Controls -->
     <div class="controls-overlay" id="controlsOverlay">
-      <!-- Center Play / Pause (appears on first tap) -->
       <button class="center-play" id="centerPlayBtn" aria-label="Play or Pause">
         <svg viewBox="0 0 24 24" fill="currentColor" id="centerPlayIcon">
           <path d="M8 5.14v14l11-7-11-7z" />
         </svg>
       </button>
 
-      <!-- Bottom Control Bar -->
       <div class="bottom-bar">
-        <!-- Scrub Bar -->
         <div class="progress-wrapper" id="progressWrapper">
           <div class="progress-track">
             <div class="progress-buffered" id="progressBuffered"></div>
@@ -1039,18 +999,14 @@
           <div class="progress-tooltip" id="progressTooltip">0:00</div>
         </div>
 
-        <!-- Controls Row -->
         <div class="controls-row">
-          <!-- Left Controls -->
           <div class="controls-left">
-            <!-- Play / Pause -->
             <button class="ctrl-btn" id="playPauseBtn" title="Play / Pause (K)" aria-label="Play or Pause">
               <svg viewBox="0 0 24 24" fill="currentColor" id="playPauseIcon">
                 <path d="M8 5.14v14l11-7-11-7z" />
               </svg>
             </button>
 
-            <!-- Rewind 10s -->
             <button class="ctrl-btn" id="rewindBtn" title="Back 10s (J)" aria-label="Rewind 10 seconds">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -1059,7 +1015,6 @@
               </svg>
             </button>
 
-            <!-- Forward 10s -->
             <button class="ctrl-btn" id="forwardBtn" title="Forward 10s (L)" aria-label="Forward 10 seconds">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
@@ -1068,7 +1023,6 @@
               </svg>
             </button>
 
-            <!-- Volume -->
             <div class="volume-group">
               <button class="ctrl-btn" id="muteBtn" title="Mute (M)" aria-label="Mute or Unmute">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" id="volumeIcon">
@@ -1082,7 +1036,6 @@
               </div>
             </div>
 
-            <!-- Time / LIVE Tag -->
             <div class="time-display">
               <button class="live-indicator" id="liveIndicator" title="You are watching live">
                 <span class="dot"></span>
@@ -1095,9 +1048,7 @@
             </div>
           </div>
 
-          <!-- Right Controls -->
           <div class="controls-right">
-            <!-- Captions Quick Toggle -->
             <button class="ctrl-btn" id="ccQuickBtn" title="Toggle Captions (C)" aria-label="Toggle Captions">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="5" width="18" height="14" rx="2.5" />
@@ -1106,7 +1057,6 @@
               </svg>
             </button>
 
-            <!-- Settings Gear + Popover Panel -->
             <div class="menu-anchor">
               <button class="ctrl-btn" id="settingsBtn" title="Settings" aria-label="Settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1116,10 +1066,8 @@
               </button>
 
               <div class="settings-panel" id="settingsPanel">
-                <!-- MAIN VIEW -->
                 <div class="panel-view active" id="viewMain">
                   <div class="settings-grid">
-                    <!-- Row 1: Quality | Audio -->
                     <button class="stat-card" id="cardQuality" data-nav="viewQuality">
                       <span class="stat-card-label">
                         <span class="hq-pill">HQ</span>
@@ -1139,7 +1087,6 @@
                       <span class="stat-card-value" id="cardAudioValue">Default</span>
                     </button>
 
-                    <!-- Row 2: Subtitles | Shortcuts -->
                     <button class="stat-card" id="cardSubtitles" data-nav="viewSubtitles">
                       <span class="stat-card-label">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1166,7 +1113,6 @@
 
                   <div class="panel-divider"></div>
 
-                  <!-- Enable Subtitles Toggle Row -->
                   <button class="panel-row" id="toggleSubsRow">
                     <span class="panel-row-left">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1179,7 +1125,6 @@
                     <span class="toggle-switch" id="subToggleSwitch"></span>
                   </button>
 
-                  <!-- Playback Settings Row -->
                   <button class="panel-row" data-nav="viewSpeed">
                     <span class="panel-row-left">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1193,7 +1138,6 @@
                     </svg>
                   </button>
 
-                  <!-- Subtitle Settings Row -->
                   <button class="panel-row" data-nav="viewSubStyle">
                     <span class="panel-row-left">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -1209,7 +1153,6 @@
                   </button>
                 </div>
 
-                <!-- SUBMENU: Quality -->
                 <div class="panel-view" id="viewQuality">
                   <button class="submenu-header" data-back>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
@@ -1218,7 +1161,6 @@
                   <div class="submenu-list" id="qualityList"></div>
                 </div>
 
-                <!-- SUBMENU: Subtitles -->
                 <div class="panel-view" id="viewSubtitles">
                   <button class="submenu-header" data-back>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
@@ -1227,7 +1169,6 @@
                   <div class="submenu-list" id="subtitleList"></div>
                 </div>
 
-                <!-- SUBMENU: Audio -->
                 <div class="panel-view" id="viewAudio">
                   <button class="submenu-header" data-back>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
@@ -1236,7 +1177,6 @@
                   <div class="submenu-list" id="audioList"></div>
                 </div>
 
-                <!-- SUBMENU: Keyboard Shortcuts -->
                 <div class="panel-view" id="viewShortcuts">
                   <button class="submenu-header" data-back>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
@@ -1245,7 +1185,6 @@
                   <div class="shortcut-list" id="shortcutList"></div>
                 </div>
 
-                <!-- SUBMENU: Playback Speed -->
                 <div class="panel-view" id="viewSpeed">
                   <button class="submenu-header" data-back>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
@@ -1254,7 +1193,6 @@
                   <div class="submenu-list" id="speedList"></div>
                 </div>
 
-                <!-- SUBMENU: Subtitle Style -->
                 <div class="panel-view" id="viewSubStyle">
                   <button class="submenu-header" data-back>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
@@ -1271,7 +1209,6 @@
               </div>
             </div>
 
-            <!-- Fullscreen -->
             <button class="ctrl-btn" id="fullscreenBtn" title="Fullscreen (F)" aria-label="Toggle Fullscreen">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" id="fullscreenIcon">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3" />
@@ -1285,7 +1222,6 @@
       </div>
     </div>
 
-    <!-- Error Overlay -->
     <div class="error-overlay" id="errorOverlay">
       <div class="error-card">
         <div class="error-title" id="errorTitle">Playback Error</div>
@@ -1296,24 +1232,7 @@
   </div>
 
   <script>
-    /**
-     * =====================================================================
-     * ?q= BASE64 STREAM PARSER & ENCODER HELPER
-     * =====================================================================
-     * Generate a ?q= URL parameter in the console:
-     *
-     *   window.encodeStreamParam({
-     *     url: 'https://example.com/manifest.mpd',
-     *     keys: { 'kid_hex': 'key_hex' },
-     *     title: 'Furiosa: A Mad Max Saga',
-     *     server: 'Aphrodite',
-     *     servers: [
-     *       { name: 'Aphrodite', url: 'https://...', keys: {} },
-     *       { name: 'Vidora', url: 'https://...', keys: {} }
-     *     ],
-     *     live: false
-     *   })
-     */
+    /* Default stream. Pass ?q= (base64 JSON, or URL|kid:key) to override. */
     const DEFAULT_STREAM = {
       url: 'https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd',
       keys: {},
@@ -1329,6 +1248,7 @@
       live: false
     };
 
+    /* Decode URL-safe base64 */
     function decodeBase64Flexible(str) {
       let b64 = str.trim().replace(/-/g, '+').replace(/_/g, '/');
       const rem = b64.length % 4;
@@ -1340,6 +1260,7 @@
       return new TextDecoder().decode(bytes);
     }
 
+    /* Console helper: builds a ?q= value from a config object */
     window.encodeStreamParam = function (config) {
       const json = JSON.stringify(config);
       const bytes = new TextEncoder().encode(json);
@@ -1348,6 +1269,7 @@
       return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     };
 
+    /* Reads ?q= and returns a stream config */
     function parseQueryConfig() {
       const params = new URLSearchParams(window.location.search);
       const rawQ = params.get('q');
@@ -1355,7 +1277,6 @@
 
       const decoded = decodeBase64Flexible(rawQ).trim();
 
-      // JSON payload
       if (decoded.startsWith('{')) {
         const obj = JSON.parse(decoded);
         const url = obj.url || obj.mpd || obj.src || '';
@@ -1388,7 +1309,6 @@
         };
       }
 
-      // Direct URL fallback (with optional |kid:key)
       if (decoded.includes('|')) {
         const parts = decoded.split('|');
         const url = parts[0].trim();
@@ -1421,11 +1341,7 @@
       throw new Error('Unrecognized ?q= payload format.');
     }
 
-    /**
-     * =====================================================================
-     * DOM REFERENCES & ICONS
-     * =====================================================================
-     */
+    /* DOM references */
     const container = document.getElementById('playerContainer');
     const video = document.getElementById('videoPlayer');
     const tapLayer = document.getElementById('tapLayer');
@@ -1485,6 +1401,7 @@
     const errorMessage = document.getElementById('errorMessage');
     const retryBtn = document.getElementById('retryBtn');
 
+    /* Icon markup */
     const ICONS = {
       play: '<path d="M8 5.14v14l11-7-11-7z"/>',
       pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
@@ -1496,11 +1413,7 @@
       check: '<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
     };
 
-    /**
-     * =====================================================================
-     * SHORTCUT TABLE (YouTube-style)
-     * =====================================================================
-     */
+    /* Keyboard shortcut table */
     const SHORTCUTS = [
       { keys: ['Space', 'K'], action: 'Play / Pause' },
       { keys: ['J'], action: 'Back 10 seconds' },
@@ -1522,11 +1435,7 @@
 
     const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-    /**
-     * =====================================================================
-     * STATE & HELPERS
-     * =====================================================================
-     */
+    /* State */
     let player = null;
     let streamConfig = null;
     let hideTimer = null;
@@ -1571,6 +1480,7 @@
       return Boolean((player && player.isLive()) || (streamConfig && streamConfig.live));
     }
 
+    /* Auto-hide controls while playing */
     function resetHideTimer() {
       container.classList.add('show-controls');
       clearTimeout(hideTimer);
@@ -1620,10 +1530,7 @@
       el._flashTimer = setTimeout(() => el.classList.remove('show'), 600);
     }
 
-    /**
-     * Keeps the slider thumb, the blue filled track, the mute icon and
-     * the slider value in sync with the video's volume/mute state.
-     */
+    /* Keeps slider, blue fill, and mute icon in sync with video volume */
     function syncVolumeUI() {
       const level = video.muted ? 0 : video.volume;
       volumeSlider.value = level;
@@ -1631,11 +1538,7 @@
       updateVolumeIcon();
     }
 
-    /**
-     * =====================================================================
-     * SETTINGS PANEL & MENU RENDERERS
-     * =====================================================================
-     */
+    /* Settings panel builders */
     function buildShortcutList() {
       shortcutList.innerHTML = '';
       SHORTCUTS.forEach((s) => {
@@ -1682,9 +1585,7 @@
       });
     }
 
-    /**
-     * Dims and disables any feature the current stream does not offer.
-     */
+    /* Disables features the current stream does not offer */
     function updateAvailability() {
       const hasPlayer = Boolean(player);
       const tracks = hasPlayer ? player.getVariantTracks() : [];
@@ -1703,7 +1604,7 @@
     function refreshShakaMenus() {
       if (!player) return;
 
-      // 1. Quality
+      /* Quality */
       const tracks = player.getVariantTracks();
       const heights = Array.from(new Set(tracks.map((t) => t.height).filter(Boolean))).sort((a, b) => b - a);
       const abrEnabled = player.getConfiguration().abr.enabled;
@@ -1737,7 +1638,7 @@
 
       cardQualityValue.textContent = activeTrack?.height ? `${activeTrack.height}p` : 'Auto';
 
-      // 2. Subtitles
+      /* Subtitles */
       const textTracks = player.getTextTracks();
       const visible = player.isTextTrackVisible();
       subtitleList.innerHTML = '';
@@ -1774,7 +1675,7 @@
       subToggleSwitch.classList.toggle('on', visible);
       ccQuickBtn.classList.toggle('active', visible);
 
-      // 3. Audio
+      /* Audio */
       const audioLangs = player.getAudioLanguages();
       audioList.innerHTML = '';
       if (audioLangs.length === 0) {
@@ -1802,11 +1703,7 @@
       updateAvailability();
     }
 
-    /**
-     * =====================================================================
-     * LIVE STATE (LIVE tag + delay countdown)
-     * =====================================================================
-     */
+    /* LIVE tag and delay countdown */
     function updateLiveState() {
       const live = isStreamLive();
 
@@ -1836,16 +1733,12 @@
       updateLiveState();
     }
 
-    /**
-     * =====================================================================
-     * SHAKA PLAYER ENGINE (MPD + ClearKey DRM + Live DVR)
-     * =====================================================================
-     */
+    /* Shaka engine: MPD, ClearKey DRM, live DVR */
     async function loadStreamSource(url, clearKeys = {}) {
       hideError();
       container.classList.add('loading');
 
-      // Native HLS fallback for Safari if an .m3u8 URL is supplied
+      /* Safari native HLS fallback */
       const isHls = url.toLowerCase().includes('.m3u8');
       if (isHls && video.canPlayType('application/vnd.apple.mpegurl')) {
         video.src = url;
@@ -1898,11 +1791,7 @@
       }
     }
 
-    /**
-     * =====================================================================
-     * PLAYBACK ACTIONS
-     * =====================================================================
-     */
+    /* Playback actions */
     function togglePlay() {
       if (video.paused || video.ended) {
         video.play().catch(() => {});
@@ -1987,14 +1876,7 @@
       }
     }
 
-    /**
-     * =====================================================================
-     * TAP LAYER
-     *   Single tap      → show controls + center Play/Pause button
-     *   Double-tap L/R  → back / forward 10s
-     *   Double-click C  → fullscreen
-     * =====================================================================
-     */
+    /* Tap layer: single tap shows controls, double-tap sides seeks, double-click center goes fullscreen */
     function getTapZone(e) {
       const rect = tapLayer.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
@@ -2008,7 +1890,6 @@
       const now = Date.now();
 
       if (zone !== 'center' && zone === lastTapZone && now - lastTapTime < 350) {
-        // Double-tap on a side: skip 10 seconds
         seekRelative(zone === 'left' ? -10 : 10);
         showSeekFlash(zone, zone === 'left' ? '−10s' : '+10s');
         lastTapZone = null;
@@ -2030,11 +1911,7 @@
       togglePlay();
     });
 
-    /**
-     * =====================================================================
-     * VIDEO EVENTS
-     * =====================================================================
-     */
+    /* Video events */
     video.addEventListener('play', () => {
       container.classList.remove('paused');
       setPlayIcon(true);
@@ -2093,11 +1970,7 @@
       }
     });
 
-    /**
-     * =====================================================================
-     * SCRUB BAR
-     * =====================================================================
-     */
+    /* Scrub bar */
     function getScrubPct(e) {
       const rect = progressWrapper.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -2157,18 +2030,11 @@
     window.addEventListener('touchmove', moveScrub, { passive: true });
     window.addEventListener('touchend', endScrub);
 
-    /**
-     * =====================================================================
-     * CONTROL LISTENERS
-     * =====================================================================
-     */
+    /* Control listeners */
     playPauseBtn.addEventListener('click', togglePlay);
     rewindBtn.addEventListener('click', () => seekRelative(-10));
     forwardBtn.addEventListener('click', () => seekRelative(10));
-
-    // Clicking LIVE: jumps to live edge when behind; no-op when already live
     liveIndicator.addEventListener('click', jumpToLiveEdge);
-
     muteBtn.addEventListener('click', toggleMute);
 
     volumeSlider.addEventListener('input', (e) => {
@@ -2220,24 +2086,7 @@
       if (!e.target.closest('.menu-anchor')) closeAllPopovers();
     });
 
-    /**
-     * =====================================================================
-     * KEYBOARD SHORTCUTS (YouTube-style)
-     *   Space / K      Play / Pause
-     *   J / L          Back / Forward 10s
-     *   ← / →          Back / Forward 5s
-     *   ↑ / ↓          Volume
-     *   M              Mute
-     *   F              Fullscreen
-     *   C              Captions
-     *   0–9            Jump to 0%–90%
-     *   Home / End     Start / Live edge
-     *   , / .          Frame step (paused)
-     *   < / >          Playback speed
-     *   ?              Shortcut list (settings)
-     *   Esc            Close menus
-     * =====================================================================
-     */
+    /* Keyboard shortcuts (YouTube-style) */
     window.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -2247,12 +2096,10 @@
       } else if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
         return;
       }
-      // Stop Space/Enter from re-triggering a focused button
       if (active && active.tagName === 'BUTTON') active.blur();
 
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 
-      // Digits 0-9
       if (/^[0-9]$/.test(key)) {
         e.preventDefault();
         seekToPercent(Number(key) / 10);
@@ -2342,11 +2189,7 @@
       }
     });
 
-    /**
-     * =====================================================================
-     * BOOTSTRAP
-     * =====================================================================
-     */
+    /* Bootstrap */
     window.addEventListener('DOMContentLoaded', () => {
       try {
         streamConfig = parseQueryConfig();
