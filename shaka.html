@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shaka Player</title>
+  <title>Shaka Cinema Player</title>
 
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -103,6 +103,38 @@
     }
 
     /* =====================================================================
+       TAP LAYER (click / double-tap detection over the video)
+    ===================================================================== */
+    .tap-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      cursor: pointer;
+    }
+
+    /* Brief "+10s" / "−10s" flash after a side double-tap */
+    .seek-flash {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 250ms ease;
+      z-index: 12;
+    }
+
+    .seek-flash.left { left: 12%; }
+    .seek-flash.right { right: 12%; }
+    .seek-flash.show { opacity: 1; }
+
+    /* =====================================================================
        OVERLAY & GRADIENTS
     ===================================================================== */
     .controls-overlay {
@@ -121,6 +153,56 @@
     .player-container.paused .controls-overlay,
     .player-container.menu-open .controls-overlay {
       opacity: 1;
+    }
+
+    /* =====================================================================
+       CENTER PLAY / PAUSE BUTTON (medium, appears on first tap)
+    ===================================================================== */
+    .center-play {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 17, 21, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: none;
+      transition: transform 160ms var(--ease-out), background 150ms ease;
+    }
+
+    .center-play svg {
+      width: 30px;
+      height: 30px;
+      display: block;
+    }
+
+    .center-play:hover {
+      background: rgba(37, 99, 235, 0.55);
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .center-play:active {
+      transform: translate(-50%, -50%) scale(0.94);
+    }
+
+    .player-container.show-controls .center-play,
+    .player-container.paused .center-play,
+    .player-container.menu-open .center-play {
+      pointer-events: auto;
+    }
+
+    .player-container.loading .center-play {
+      opacity: 0;
+      pointer-events: none;
     }
 
     /* =====================================================================
@@ -858,6 +940,14 @@
       .bottom-bar {
         padding: 28px 12px 12px;
       }
+      .center-play {
+        width: 56px;
+        height: 56px;
+      }
+      .center-play svg {
+        width: 24px;
+        height: 24px;
+      }
       .settings-panel {
         width: calc(100vw - 24px);
         max-width: 318px;
@@ -880,6 +970,13 @@
     <!-- Full-viewport video -->
     <video id="videoPlayer" playsinline preload="metadata" crossorigin="anonymous"></video>
 
+    <!-- Tap layer: single tap shows controls, double-tap sides seeks -->
+    <div class="tap-layer" id="tapLayer"></div>
+
+    <!-- Seek flash indicators -->
+    <div class="seek-flash left" id="seekFlashLeft">−10s</div>
+    <div class="seek-flash right" id="seekFlashRight">+10s</div>
+
     <!-- Minimal Loading Ring -->
     <div class="center-layer">
       <div class="loading-spinner" id="loadingSpinner"></div>
@@ -887,6 +984,13 @@
 
     <!-- Overlay Controls -->
     <div class="controls-overlay" id="controlsOverlay">
+      <!-- Center Play / Pause (appears on first tap) -->
+      <button class="center-play" id="centerPlayBtn" aria-label="Play or Pause">
+        <svg viewBox="0 0 24 24" fill="currentColor" id="centerPlayIcon">
+          <path d="M8 5.14v14l11-7-11-7z" />
+        </svg>
+      </button>
+
       <!-- Bottom Control Bar -->
       <div class="bottom-bar">
         <!-- Scrub Bar -->
@@ -957,14 +1061,6 @@
 
           <!-- Right Controls -->
           <div class="controls-right">
-            <!-- Keyboard Shortcut Hint -->
-            <button class="ctrl-btn" id="shortcutHintBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="6" width="20" height="12" rx="2" />
-                <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
-              </svg>
-            </button>
-
             <!-- Captions Quick Toggle -->
             <button class="ctrl-btn" id="ccQuickBtn" title="Toggle Captions (C)" aria-label="Toggle Captions">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1007,7 +1103,7 @@
                       <span class="stat-card-value" id="cardAudioValue">Default</span>
                     </button>
 
-                    <!-- Row 2: Subtitles | Shortcut Hint -->
+                    <!-- Row 2: Subtitles | Shortcuts -->
                     <button class="stat-card" id="cardSubtitles" data-nav="viewSubtitles">
                       <span class="stat-card-label">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1296,6 +1392,12 @@
      */
     const container = document.getElementById('playerContainer');
     const video = document.getElementById('videoPlayer');
+    const tapLayer = document.getElementById('tapLayer');
+    const seekFlashLeft = document.getElementById('seekFlashLeft');
+    const seekFlashRight = document.getElementById('seekFlashRight');
+
+    const centerPlayBtn = document.getElementById('centerPlayBtn');
+    const centerPlayIcon = document.getElementById('centerPlayIcon');
 
     const progressWrapper = document.getElementById('progressWrapper');
     const progressBuffered = document.getElementById('progressBuffered');
@@ -1317,7 +1419,6 @@
     const currentTimeEl = document.getElementById('currentTime');
     const durationTimeEl = document.getElementById('durationTime');
 
-    const shortcutHintBtn = document.getElementById('shortcutHintBtn');
     const ccQuickBtn = document.getElementById('ccQuickBtn');
 
     const settingsBtn = document.getElementById('settingsBtn');
@@ -1396,6 +1497,8 @@
     let isDraggingProgress = false;
     let subFontSize = '20px';
     let subBgEnabled = true;
+    let lastTapZone = null;
+    let lastTapTime = 0;
 
     function getActiveSource() {
       return (streamConfig.servers && streamConfig.servers[0]) || streamConfig;
@@ -1465,6 +1568,20 @@
       el.disabled = !available;
       el.setAttribute('aria-disabled', String(!available));
       el.title = available ? el.title : 'Not available for this stream';
+    }
+
+    function setPlayIcon(isPlaying) {
+      const markup = isPlaying ? ICONS.pause : ICONS.play;
+      playPauseIcon.innerHTML = markup;
+      centerPlayIcon.innerHTML = markup;
+    }
+
+    function showSeekFlash(zone, text) {
+      const el = zone === 'left' ? seekFlashLeft : seekFlashRight;
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(el._flashTimer);
+      el._flashTimer = setTimeout(() => el.classList.remove('show'), 600);
     }
 
     /**
@@ -1827,24 +1944,60 @@
 
     /**
      * =====================================================================
+     * TAP LAYER
+     *   Single tap      → show controls + center Play/Pause button
+     *   Double-tap L/R  → back / forward 10s
+     *   Double-click C  → fullscreen
+     * =====================================================================
+     */
+    function getTapZone(e) {
+      const rect = tapLayer.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      if (x < 0.35) return 'left';
+      if (x > 0.65) return 'right';
+      return 'center';
+    }
+
+    tapLayer.addEventListener('click', (e) => {
+      const zone = getTapZone(e);
+      const now = Date.now();
+
+      if (zone !== 'center' && zone === lastTapZone && now - lastTapTime < 350) {
+        // Double-tap on a side: skip 10 seconds
+        seekRelative(zone === 'left' ? -10 : 10);
+        showSeekFlash(zone, zone === 'left' ? '−10s' : '+10s');
+        lastTapZone = null;
+        lastTapTime = 0;
+        return;
+      }
+
+      lastTapZone = zone;
+      lastTapTime = now;
+      resetHideTimer();
+    });
+
+    tapLayer.addEventListener('dblclick', (e) => {
+      if (getTapZone(e) === 'center') toggleFullscreen();
+    });
+
+    centerPlayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePlay();
+    });
+
+    /**
+     * =====================================================================
      * VIDEO EVENTS
      * =====================================================================
      */
-    video.addEventListener('click', (e) => {
-      if (e.target === video) togglePlay();
-    });
-    video.addEventListener('dblclick', (e) => {
-      if (e.target === video) toggleFullscreen();
-    });
-
     video.addEventListener('play', () => {
       container.classList.remove('paused');
-      playPauseIcon.innerHTML = ICONS.pause;
+      setPlayIcon(true);
       resetHideTimer();
     });
     video.addEventListener('pause', () => {
       container.classList.add('paused');
-      playPauseIcon.innerHTML = ICONS.play;
+      setPlayIcon(false);
       clearTimeout(hideTimer);
       container.classList.add('show-controls');
     });
@@ -1994,13 +2147,6 @@
       if (!isOpen) openPanel('viewMain');
     });
 
-    shortcutHintBtn.addEventListener('click', () => {
-      const isOpen = settingsPanel.classList.contains('open');
-      const onShortcuts = settingsPanel.querySelector('#viewShortcuts').classList.contains('active');
-      closeAllPopovers();
-      if (!(isOpen && onShortcuts)) openPanel('viewShortcuts');
-    });
-
     settingsPanel.querySelectorAll('[data-nav]').forEach((el) => {
       el.addEventListener('click', () => showPanelView(el.getAttribute('data-nav')));
     });
@@ -2042,7 +2188,7 @@
      *   Home / End     Start / Live edge
      *   , / .          Frame step (paused)
      *   < / >          Playback speed
-     *   ?              Shortcut list
+     *   ?              Shortcut list (settings)
      *   Esc            Close menus
      * =====================================================================
      */
