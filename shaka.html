@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shaka Player</title>
+  <title>Shaka Cinema Player</title>
 
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -398,77 +398,92 @@
 
     /* Volume Group with Hover Slider */
     .volume-group {
-    display: flex;
-    align-items: center;
-   }
+      display: flex;
+      align-items: center;
+    }
 
-   .volume-slider-wrap {
-   width: 0;
-   overflow: hidden;
-   display: flex;
-   align-items: center;
-   opacity: 0;
-   transition: width 200ms var(--ease-out), opacity 180ms ease;
-   }
+    .volume-slider-wrap {
+      width: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      opacity: 0;
+      transition: width 200ms var(--ease-out), opacity 180ms ease;
+    }
 
-.volume-group:hover .volume-slider-wrap,
-.volume-group:focus-within .volume-slider-wrap {
-  width: 78px;
-  opacity: 1;
-  margin-right: 6px;
-}
+    .volume-group:hover .volume-slider-wrap,
+    .volume-group:focus-within .volume-slider-wrap {
+      width: 84px;
+      opacity: 1;
+      margin-right: 6px;
+    }
 
-input[type="range"].volume-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 72px;
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    #2563eb 0%,
-    #2563eb var(--fill, 100%),
-    rgba(255, 255, 255, 0.25) var(--fill, 100%),
-    rgba(255, 255, 255, 0.25) 100%
-  );
-  outline: none;
-  cursor: pointer;
-}
+    /* Volume slider: blue filled track up to the current level,
+       circular blue thumb. --vol-pct is set from JavaScript. */
+    input[type="range"].volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      margin: 0;
+      background: linear-gradient(
+        to right,
+        var(--accent-blue) 0%,
+        var(--accent-blue) var(--vol-pct, 100%),
+        rgba(255, 255, 255, 0.25) var(--vol-pct, 100%),
+        rgba(255, 255, 255, 0.25) 100%
+      );
+    }
 
-/* Chrome, Safari, Edge */
-input[type="range"].volume-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4px;
-  border-radius: 50%;
-  background: #2563eb;
-  cursor: pointer;
-}
+    input[type="range"].volume-slider::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: transparent;
+    }
 
-/* Firefox */
-input[type="range"].volume-slider::-moz-range-track {
-  height: 4px;
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
-}
+    input[type="range"].volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      margin-top: -4.5px;
+      border-radius: 50%;
+      background: var(--accent-blue-light);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+      cursor: pointer;
+      transition: transform 120ms var(--ease-out);
+    }
 
-input[type="range"].volume-slider::-moz-range-progress {
-  height: 4px;
-  background: #2563eb;
-  border-radius: 999px;
-}
+    input[type="range"].volume-slider:hover::-webkit-slider-thumb {
+      transform: scale(1.15);
+    }
 
-input[type="range"].volume-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #2563eb;
-  border: none;
-  cursor: pointer;
-}
-    
+    input[type="range"].volume-slider::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: transparent;
+    }
+
+    input[type="range"].volume-slider::-moz-range-progress {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--accent-blue);
+    }
+
+    input[type="range"].volume-slider::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-blue-light);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+      cursor: pointer;
+    }
+
     /* Time Display & LIVE Tag */
     .time-display {
       font-size: 13px;
@@ -1606,6 +1621,17 @@ input[type="range"].volume-slider::-moz-range-thumb {
     }
 
     /**
+     * Keeps the slider thumb, the blue filled track, the mute icon and
+     * the slider value in sync with the video's volume/mute state.
+     */
+    function syncVolumeUI() {
+      const level = video.muted ? 0 : video.volume;
+      volumeSlider.value = level;
+      volumeSlider.style.setProperty('--vol-pct', `${Math.round(level * 100)}%`);
+      updateVolumeIcon();
+    }
+
+    /**
      * =====================================================================
      * SETTINGS PANEL & MENU RENDERERS
      * =====================================================================
@@ -1877,18 +1903,6 @@ input[type="range"].volume-slider::-moz-range-thumb {
      * PLAYBACK ACTIONS
      * =====================================================================
      */
-    const volumeSlider = document.querySelector('.volume-slider');
-
-function updateVolumeFill() {
-  const percent =
-    ((volumeSlider.value - volumeSlider.min) /
-      (volumeSlider.max - volumeSlider.min)) * 100;
-  volumeSlider.style.setProperty('--fill', percent + '%');
-}
-
-volumeSlider.addEventListener('input', updateVolumeFill);
-updateVolumeFill();
-    
     function togglePlay() {
       if (video.paused || video.ended) {
         video.play().catch(() => {});
@@ -1937,15 +1951,13 @@ updateVolumeFill();
     function setVolume(v) {
       video.volume = clamp(v, 0, 1);
       video.muted = video.volume === 0;
-      volumeSlider.value = video.muted ? 0 : video.volume;
-      updateVolumeIcon();
+      syncVolumeUI();
       resetHideTimer();
     }
 
     function toggleMute() {
       video.muted = !video.muted;
-      volumeSlider.value = video.muted ? 0 : video.volume;
-      updateVolumeIcon();
+      syncVolumeUI();
       resetHideTimer();
     }
 
@@ -2034,6 +2046,7 @@ updateVolumeFill();
       clearTimeout(hideTimer);
       container.classList.add('show-controls');
     });
+    video.addEventListener('volumechange', syncVolumeUI);
     video.addEventListener('waiting', () => container.classList.add('loading'));
     video.addEventListener('playing', () => container.classList.remove('loading'));
     video.addEventListener('canplay', () => container.classList.remove('loading'));
@@ -2162,7 +2175,7 @@ updateVolumeFill();
       const val = parseFloat(e.target.value);
       video.volume = val;
       video.muted = val === 0;
-      updateVolumeIcon();
+      syncVolumeUI();
     });
 
     ccQuickBtn.addEventListener('click', toggleCaptions);
@@ -2341,6 +2354,7 @@ updateVolumeFill();
         buildSpeedMenu();
         buildSubStyleMenu();
         updateAvailability();
+        syncVolumeUI();
         const initial = getActiveSource();
         loadStreamSource(initial.url, initial.keys || {});
       } catch (err) {
