@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shaka Cinema Player</title>
+  <title>Shaka Player</title>
 
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -398,56 +398,77 @@
 
     /* Volume Group with Hover Slider */
     .volume-group {
-      display: flex;
-      align-items: center;
-    }
+    display: flex;
+    align-items: center;
+   }
 
-    .volume-slider-wrap {
-      width: 0;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      opacity: 0;
-      transition: width 200ms var(--ease-out), opacity 180ms ease;
-    }
+   .volume-slider-wrap {
+   width: 0;
+   overflow: hidden;
+   display: flex;
+   align-items: center;
+   opacity: 0;
+   transition: width 200ms var(--ease-out), opacity 180ms ease;
+   }
 
-    .volume-group:hover .volume-slider-wrap,
-    .volume-group:focus-within .volume-slider-wrap {
-      width: 78px;
-      opacity: 1;
-      margin-right: 6px;
-    }
+.volume-group:hover .volume-slider-wrap,
+.volume-group:focus-within .volume-slider-wrap {
+  width: 78px;
+  opacity: 1;
+  margin-right: 6px;
+}
 
-    input[type="range"].volume-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 72px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.25);
-      outline: none;
-      cursor: pointer;
-    }
+input[type="range"].volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 72px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #2563eb 0%,
+    #2563eb var(--fill, 100%),
+    rgba(255, 255, 255, 0.25) var(--fill, 100%),
+    rgba(255, 255, 255, 0.25) 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
 
-    input[type="range"].volume-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #2563eb;
-      cursor: pointer;
-    }
+/* Chrome, Safari, Edge */
+input[type="range"].volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #2563eb;
+  cursor: pointer;
+}
 
-    input[type="range"].volume-slider::-moz-range-thumb {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #2563eb;
-      border: none;
-      cursor: pointer;
-    }
+/* Firefox */
+input[type="range"].volume-slider::-moz-range-track {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+}
 
+input[type="range"].volume-slider::-moz-range-progress {
+  height: 4px;
+  background: #2563eb;
+  border-radius: 999px;
+}
+
+input[type="range"].volume-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: none;
+  cursor: pointer;
+}
+    
     /* Time Display & LIVE Tag */
     .time-display {
       font-size: 13px;
@@ -1856,6 +1877,18 @@
      * PLAYBACK ACTIONS
      * =====================================================================
      */
+    const volumeSlider = document.querySelector('.volume-slider');
+
+function updateVolumeFill() {
+  const percent =
+    ((volumeSlider.value - volumeSlider.min) /
+      (volumeSlider.max - volumeSlider.min)) * 100;
+  volumeSlider.style.setProperty('--fill', percent + '%');
+}
+
+volumeSlider.addEventListener('input', updateVolumeFill);
+updateVolumeFill();
+    
     function togglePlay() {
       if (video.paused || video.ended) {
         video.play().catch(() => {});
